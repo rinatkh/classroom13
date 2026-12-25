@@ -1,15 +1,17 @@
-package task
+package usecase
 
 import (
 	"context"
 	"fmt"
 	"strings"
 	"sync"
+
+	"github.com/rinatkh/classroom13/internal/task"
 )
 
 const maxActiveTasks = 20
 
-// UseCase выполняет бизнес-сценарии Task API.
+// UseCase выполняет бизнес-сценарии task.Task API.
 // HTTP, JSON и конкретное хранилище остаются за пределами этого пакета.
 type UseCase struct {
 	repository Repository
@@ -18,51 +20,51 @@ type UseCase struct {
 	changeMu sync.Mutex
 }
 
-// NewUseCase получает зависимость снаружи. Это базовая dependency injection.
-func NewUseCase(repository Repository) *UseCase {
+// New получает зависимость снаружи. Это базовая dependency injection.
+func New(repository Repository) *UseCase {
 	return &UseCase{repository: repository}
 }
 
-// Create применяет бизнес-правила, затем просит Repository сохранить Task.
-func (uc *UseCase) Create(ctx context.Context, userID int64, input CreateInput) (Task, error) {
+// Create применяет бизнес-правила, затем просит Repository сохранить task.Task.
+func (uc *UseCase) Create(ctx context.Context, userID int64, input task.CreateInput) (task.Task, error) {
 	if userID <= 0 {
-		return Task{}, ErrForbidden
+		return task.Task{}, task.ErrForbidden
 	}
 	title := strings.TrimSpace(input.Title)
 	if title == "" {
-		return Task{}, ErrEmptyTitle
+		return task.Task{}, task.ErrEmptyTitle
 	}
 
 	uc.changeMu.Lock()
 	defer uc.changeMu.Unlock()
 	if err := uc.ensureActiveSlot(ctx, userID); err != nil {
-		return Task{}, err
+		return task.Task{}, err
 	}
 
-	created, err := uc.repository.Create(ctx, userID, CreateInput{Title: title})
+	created, err := uc.repository.Create(ctx, userID, task.CreateInput{Title: title})
 	if err != nil {
-		return Task{}, fmt.Errorf("создать задачу: %w", err)
+		return task.Task{}, fmt.Errorf("создать задачу: %w", err)
 	}
 	return created, nil
 }
 
-func (uc *UseCase) Get(ctx context.Context, userID, id int64) (Task, error) {
+func (uc *UseCase) Get(ctx context.Context, userID, id int64) (task.Task, error) {
 	if userID <= 0 {
-		return Task{}, ErrForbidden
+		return task.Task{}, task.ErrForbidden
 	}
 	result, err := uc.repository.Get(ctx, id)
 	if err != nil {
-		return Task{}, fmt.Errorf("получить задачу: %w", err)
+		return task.Task{}, fmt.Errorf("получить задачу: %w", err)
 	}
 	if result.OwnerID != userID {
-		return Task{}, ErrForbidden
+		return task.Task{}, task.ErrForbidden
 	}
 	return result, nil
 }
 
-func (uc *UseCase) List(ctx context.Context, userID int64) ([]Task, error) {
+func (uc *UseCase) List(ctx context.Context, userID int64) ([]task.Task, error) {
 	if userID <= 0 {
-		return nil, ErrForbidden
+		return nil, task.ErrForbidden
 	}
 	result, err := uc.repository.List(ctx, userID)
 	if err != nil {
@@ -76,39 +78,41 @@ func (uc *UseCase) List(ctx context.Context, userID int64) ([]Task, error) {
 func (uc *UseCase) Update(
 	ctx context.Context,
 	userID, id int64,
-	input UpdateInput,
-) (Task, error) {
+	input task.UpdateInput,
+) (task.Task, error) {
 	if input.Title == nil && input.Done == nil {
-		return Task{}, ErrNoChanges
+		return task.Task{}, task.ErrNoChanges
 	}
 	uc.changeMu.Lock()
 	defer uc.changeMu.Unlock()
 
 	current, err := uc.Get(ctx, userID, id)
 	if err != nil {
-		return Task{}, fmt.Errorf("получить задачу перед изменением: %w", err)
+		return task.Task{}, fmt.Errorf("получить задачу перед изменением: %w", err)
 	}
 
 	if input.Title != nil {
 		trimmed := strings.TrimSpace(*input.Title)
 		if trimmed == "" {
-			return Task{}, ErrEmptyTitle
+			return task.Task{}, task.ErrEmptyTitle
 		}
 		input.Title = &trimmed
 	}
 
-	if input.Done != nil && *input.Done && current.Done {
-		return Task{}, ErrAlreadyComplete
+	if input.Done != nil && *input.Done {
+		if err := current.ValidateCompletion(); err != nil {
+			return task.Task{}, err
+		}
 	}
 	if input.Done != nil && !*input.Done && current.Done {
 		if err := uc.ensureActiveSlot(ctx, userID); err != nil {
-			return Task{}, err
+			return task.Task{}, err
 		}
 	}
 
 	updated, err := uc.repository.Update(ctx, id, input)
 	if err != nil {
-		return Task{}, fmt.Errorf("изменить задачу: %w", err)
+		return task.Task{}, fmt.Errorf("изменить задачу: %w", err)
 	}
 	return updated, nil
 }
@@ -129,7 +133,7 @@ func (uc *UseCase) ensureActiveSlot(ctx context.Context, userID int64) error {
 		return fmt.Errorf("посчитать активные задачи: %w", err)
 	}
 	if count >= maxActiveTasks {
-		return ErrActiveLimit
+		return task.ErrActiveLimit
 	}
 	return nil
 }

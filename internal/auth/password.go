@@ -1,5 +1,5 @@
 // Package auth содержит concrete implementations для password hashing и JWT.
-// Пакет user зависит не от них, а от небольших интерфейсов потребителя.
+// Пакет authcase зависит не от них, а от небольших интерфейсов потребителя.
 package auth
 
 import "golang.org/x/crypto/bcrypt"

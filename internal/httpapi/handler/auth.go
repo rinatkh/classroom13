@@ -1,7 +1,6 @@
 package handler
 
 import (
-	"context"
 	"errors"
 	"log/slog"
 	"net/http"
@@ -11,11 +10,6 @@ import (
 	"github.com/rinatkh/classroom13/internal/logging"
 	"github.com/rinatkh/classroom13/internal/user"
 )
-
-type AuthUseCase interface {
-	Register(ctx context.Context, input user.RegisterInput) (user.User, error)
-	Login(ctx context.Context, input user.LoginInput) (user.LoginResult, error)
-}
 
 type AuthHandler struct {
 	useCase AuthUseCase

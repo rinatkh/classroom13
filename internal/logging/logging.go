@@ -62,7 +62,7 @@ func Configure(service string) error {
 }
 
 // ErrorType помогает диагностике без raw error text: driver errors могут содержать
-// SQL values, email, password hash или иные данные. Payload/credentials не пишем.
+// текст запроса, email, password hash или иные данные. Payload/credentials не пишем.
 func ErrorType(err error) string { return fmt.Sprintf("%T", err) }
 
 // Error пишет неожиданный сбой один раз на границе, где его обрабатывают.

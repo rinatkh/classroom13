@@ -10,23 +10,22 @@ import (
 	"testing"
 	"time"
 
-	"golang.org/x/crypto/bcrypt"
-
 	"github.com/rinatkh/classroom13/internal/auth"
 	"github.com/rinatkh/classroom13/internal/httpapi"
 	"github.com/rinatkh/classroom13/internal/httpapi/handler"
 	"github.com/rinatkh/classroom13/internal/httpapi/middleware"
 	"github.com/rinatkh/classroom13/internal/repository/memory"
-	"github.com/rinatkh/classroom13/internal/task"
-	"github.com/rinatkh/classroom13/internal/user"
+	"github.com/rinatkh/classroom13/internal/usecase"
+	"github.com/rinatkh/classroom13/internal/usecase/authcase"
+	"golang.org/x/crypto/bcrypt"
 )
 
 func newRouter() http.Handler {
 	users := memory.NewUserRepository()
 	tasks := memory.NewTaskRepository()
 	tokens := auth.NewJWTManager("0123456789abcdef0123456789abcdef", time.Hour)
-	authUseCase := user.NewUseCase(users, auth.NewBcryptHasher(bcrypt.MinCost), tokens)
-	taskUseCase := task.NewUseCase(tasks)
+	authUseCase := authcase.New(users, auth.NewBcryptHasher(bcrypt.MinCost), tokens)
+	taskUseCase := usecase.New(tasks)
 	return httpapi.NewRouter(
 		handler.NewAuthHandler(authUseCase),
 		handler.NewTaskHandler(taskUseCase),

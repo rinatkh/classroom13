@@ -11,8 +11,8 @@ import (
 	"github.com/rinatkh/classroom13/internal/httpapi/handler"
 	"github.com/rinatkh/classroom13/internal/httpapi/middleware"
 	"github.com/rinatkh/classroom13/internal/repository/memory"
-	"github.com/rinatkh/classroom13/internal/task"
-	"github.com/rinatkh/classroom13/internal/user"
+	"github.com/rinatkh/classroom13/internal/usecase"
+	"github.com/rinatkh/classroom13/internal/usecase/authcase"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -20,7 +20,7 @@ import (
 func newAuthenticatedRouter(t *testing.T) http.Handler {
 	t.Helper()
 	tokens := auth.NewJWTManager("0123456789abcdef0123456789abcdef", time.Hour)
-	app := httpapi.NewRouter(handler.NewAuthHandler(user.NewUseCase(memory.NewUserRepository(), auth.NewBcryptHasher(bcrypt.MinCost), tokens)), handler.NewTaskHandler(task.NewUseCase(memory.NewTaskRepository())), middleware.NewAuth(tokens))
+	app := httpapi.NewRouter(handler.NewAuthHandler(authcase.New(memory.NewUserRepository(), auth.NewBcryptHasher(bcrypt.MinCost), tokens)), handler.NewTaskHandler(usecase.New(memory.NewTaskRepository())), middleware.NewAuth(tokens))
 	body := `{"email":"alice@example.com","password":"secret123"}`
 	created := request(t, app, http.MethodPost, "/register", body)
 	assertCode(t, created, 201)

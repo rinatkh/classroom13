@@ -1,6 +1,6 @@
 // Package memory содержит потокобезопасные in-memory реализации repository.
-// Это infrastructure detail: usecase видит только интерфейсы user.Repository
-// и task.Repository.
+// Это infrastructure detail: usecase видит только интерфейсы authcase.Repository
+// и usecase.Repository.
 package memory
 
 import (
@@ -9,6 +9,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/rinatkh/classroom13/internal/usecase/authcase"
 	"github.com/rinatkh/classroom13/internal/user"
 )
 
@@ -55,4 +56,4 @@ func (r *UserRepository) GetByEmail(ctx context.Context, email string) (user.Use
 	return value, nil
 }
 
-var _ user.Repository = (*UserRepository)(nil)
+var _ authcase.Repository = (*UserRepository)(nil)

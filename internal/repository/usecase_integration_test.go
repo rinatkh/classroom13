@@ -3,17 +3,18 @@ package repository
 import (
 	"context"
 	"errors"
-	"github.com/rinatkh/classroom13/internal/task"
 	"sync"
 	"testing"
 
 	"github.com/rinatkh/classroom13/internal/repository/memory"
+	"github.com/rinatkh/classroom13/internal/task"
+	"github.com/rinatkh/classroom13/internal/usecase"
 )
 
 // Проверяем business invariant через один UseCase, как в composition root.
 func TestUseCaseConcurrentCreateRespectsActiveLimit(t *testing.T) {
 	repo := memory.NewTaskRepository()
-	uc := task.NewUseCase(repo)
+	uc := usecase.New(repo)
 	var wg sync.WaitGroup
 	for i := 0; i < 50; i++ {
 		wg.Add(1)
@@ -33,7 +34,7 @@ func TestUseCaseConcurrentCreateRespectsActiveLimit(t *testing.T) {
 }
 
 func TestActiveLimitIsPerOwner(t *testing.T) {
-	uc := task.NewUseCase(memory.NewTaskRepository())
+	uc := usecase.New(memory.NewTaskRepository())
 	ctx := context.Background()
 	for i := 0; i < 20; i++ {
 		if _, err := uc.Create(ctx, 1, task.CreateInput{Title: "Alice"}); err != nil {

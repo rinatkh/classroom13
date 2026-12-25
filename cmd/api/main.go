@@ -13,9 +13,15 @@ import (
 	"github.com/rinatkh/classroom13/internal/httpapi/middleware"
 	"github.com/rinatkh/classroom13/internal/logging"
 	"github.com/rinatkh/classroom13/internal/repository/memory"
-	"github.com/rinatkh/classroom13/internal/task"
-	"github.com/rinatkh/classroom13/internal/user"
+	"github.com/rinatkh/classroom13/internal/usecase"
+	"github.com/rinatkh/classroom13/internal/usecase/authcase"
 )
+
+// Компилятор проверяет обе границы ещё до запуска сервера.
+var _ handler.TaskUseCase = (*usecase.UseCase)(nil)
+var _ handler.AuthUseCase = (*authcase.UseCase)(nil)
+var _ usecase.Repository = (*memory.TaskRepository)(nil)
+var _ authcase.Repository = (*memory.UserRepository)(nil)
 
 func main() {
 	if err := logging.Configure("task-api"); err != nil {
@@ -41,8 +47,8 @@ func run() error {
 	taskRepository := memory.NewTaskRepository()
 	passwordHasher := auth.NewBcryptHasher(0)
 	tokenManager := auth.NewJWTManager(secret, ttl)
-	authUseCase := user.NewUseCase(userRepository, passwordHasher, tokenManager)
-	taskUseCase := task.NewUseCase(taskRepository)
+	authUseCase := authcase.New(userRepository, passwordHasher, tokenManager)
+	taskUseCase := usecase.New(taskRepository)
 	authHandler := handler.NewAuthHandler(authUseCase)
 	taskHandler := handler.NewTaskHandler(taskUseCase)
 	authMiddleware := middleware.NewAuth(tokenManager)

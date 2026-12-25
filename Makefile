@@ -6,9 +6,16 @@ TOKEN_TTL ?= 2h
 export BASE_URL HTTP_ADDR TOKEN_TTL JWT_SECRET
 
 .PHONY: help run build test test-unit test-race fmt fmt-check vet deps ci curl-demo clean
+.PHONY: help test-mocks
 help:
-	@echo "Task API: make run / make curl-demo / make ci"
-	@echo "Исходный API: classroom12 из предыдущего занятия"
+	@echo "make run     запуск API с JWT_SECRET из окружения"
+	@echo "make curl-demo     проверка HTTP во втором терминале"
+	@echo "make test-mocks    тесты с подменами зависимостей"
+	@echo "Проверки: make test / test-unit / test-race / vet / deps / ci"
+	@echo "Форматирование: make fmt / fmt-check"
+	@echo "Сборка: make build / clean"
+test-mocks:
+	$(GO) test -count=1 -v -run 'RegisterHashesPassword|AuthMiddleware|AnotherUserGetsForbidden|UpdateConflict' ./internal/usecase/... ./internal/httpapi/...
 run:
 	$(GO) run ./cmd/api
 build:

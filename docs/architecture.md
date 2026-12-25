@@ -1,13 +1,13 @@
 # Архитектура Task API после добавления security
 
-Сохраняется Handler → TaskUseCase interface → task.Repository interface,
+Сохраняется Handler → TaskUseCase → usecase.UseCase → usecase.Repository,
 реализованный MemoryTaskRepository. DTO, Mapper, error mapping, DI и правила
 прошлого урока остаются на своих местах.
 
 ## Новые зависимости
 
-AuthHandler → user.UseCase через handler.AuthUseCase interface.
-user.UseCase → user.Repository + PasswordHasher + TokenIssuer.
+AuthHandler → authcase.UseCase через handler.AuthUseCase interface.
+authcase.UseCase → authcase.Repository + PasswordHasher + TokenIssuer.
 MemoryUserRepository, BcryptHasher и JWTManager реализуют нужные контракты.
 AuthMiddleware → TokenVerifier; тот же JWTManager реализует и Issue, и Verify.
 
@@ -61,7 +61,7 @@ User содержит PasswordHash, а UserResponse — только id/email. �
 
 | Сохраняется | Что заменяется |
 |---|---|
-| task.Repository и user.Repository | concrete memory implementations |
+| usecase.Repository и authcase.Repository | concrete memory implementations |
 | TaskUseCase/AuthUseCase и правила | выбор implementations в main |
 | Task/Auth DTO и Mapper | создание инфраструктурных зависимостей |
 | Handler, middleware, JWT verification | реализация операций хранения |

@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/rinatkh/classroom13/internal/task"
+	"github.com/rinatkh/classroom13/internal/usecase"
 )
 
 // TaskRepository — развитие Store занятия 10: та же map под RWMutex.
@@ -19,7 +20,7 @@ type TaskRepository struct {
 	nextID int64
 }
 
-var _ task.Repository = (*TaskRepository)(nil)
+var _ usecase.Repository = (*TaskRepository)(nil)
 
 func NewTaskRepository() *TaskRepository {
 	return &TaskRepository{tasks: make(map[int64]task.Task), nextID: 1}

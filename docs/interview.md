@@ -25,9 +25,9 @@
 14. **Что стало с лимитом?** Он остался 20 активных Task, теперь на владельца.
 15. **Почему PATCH не превращён в PUT?** Security не меняет смысл обновления;
     nil и false всё ещё разные входы.
-16. **Как тестировать ownership без JWT?** Передать userID в UseCase и fake
+16. **Как тестировать ownership без JWT?** Передать userID в UseCase и mock
     Repository с Task другого владельца; запрещённая запись не вызывается.
-17. **Как тестировать Handler без bcrypt?** Fake UseCase и fake verifier
+17. **Как тестировать Handler без bcrypt?** Mock UseCase и mock verifier
     устанавливают identity; настоящий router сохраняет PathValue.
 18. **Зачем Hash и Compare в одном интерфейсе?** AuthUseCase задаёт нужное
     поведение и не зависит от конкретной password library.

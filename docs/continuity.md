@@ -25,10 +25,9 @@ Middleware проверяет токен и передаёт identity, но не
 
 Публичны /health, POST /register и POST /login; прежние Task routes защищены.
 HTTP Task JSON остаётся id/title/done. Memory implementations используют mutex.
-После restart users/tasks исчезают — это проблема, которую решит занятие 14.
-Ни PostgreSQL, ни SQL в этом модуле нет.
+После перезапуска процесса обе коллекции пусты. На занятии 14 добавим поиск и выдачу по страницам.
 
-Основные добавления: internal/user, internal/auth, internal/httpapi/authctx,
+Основные добавления: internal/usecase/authcase, internal/user, internal/auth, internal/httpapi/authctx,
 internal/httpapi/middleware, memory/user.go и auth DTO/Mapper/Handler.
 Task model/usecase/repository расширяются owner scope; main собирает зависимости.
 
@@ -40,7 +39,7 @@ TaskUseCase сохраняет business rules и проверяет OwnerID, Rou
 прежние /tasks с PATCH, а main соединяет эти компоненты с auth-зависимостями.
 Homework не меняется. DEBUG/INFO/ERROR/FATAL и LOG_LEVEL наследуются из занятия 10.
 См. [logging.md](logging.md). В уроках 12–13 storage остаётся в памяти;
-PostgreSQL впервые появляется в 14, а async infrastructure — в 18.
+До конца занятия 14 данные остаются в map. Подключение PostgreSQL запланировано на занятие 15.
 
 ## Наследование логов
 

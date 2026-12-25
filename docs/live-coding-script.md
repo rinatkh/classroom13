@@ -1,136 +1,34 @@
-# Live coding 13 — добавляем security к финалу Task API 12
+# Занятие 13. От Task API к личным задачам
 
-Исходник — финальный classroom12, архитектурный Task API предыдущего урока.
-Ориентир 90 минут: не переписывайте DTO/Mapper/UseCase заново, расширяйте их.
+Работайте в classroom13. В соседнем окне откройте classroom12 для сравнения. Запускать два сервера на одном порту не нужно.
 
-## STEP 0. Проверяем прежний Task API
+| Слайды | Что показать | Как проверить |
+|---|---|---|
+| 2–5 | В обоих проектах сравните internal/task/model.go, internal/httpapi/handler/usecase.go и internal/usecase/repository.go. Различайте ID задачи и OwnerID. | Найдите новый аргумент userID. |
+| 7–8 | Три открытых и пять защищённых маршрутов в internal/httpapi/router.go | `go test -v ./internal/httpapi -run AllTaskRoutes` |
+| 9–15 | User, UserResponse, Register и bcrypt. Пробелы в пароле значимы. | `go test -v ./internal/usecase/authcase ./internal/auth` |
+| 16–24 | Login, Issue и Verify. Тестовые часы меняют момент проверки. | `go test -v ./internal/usecase/authcase ./internal/auth` |
+| 25–35 | RequireUser, authctx и TaskHandler.Create. При отказе next не вызывается. | `go test -v ./internal/httpapi/middleware` |
+| 36–43 | Сравнение владельца в Get, вызов Get перед записью, фильтр в List и CountActive | `go test -race -v ./internal/usecase ./internal/repository/...` |
+| 44–46 | В cmd/api/main.go один JWTManager передаётся в два конструктора. | Запустите сервер в первом терминале. |
+| 47–50 | Откройте verifier_mock_test.go в middleware, hasher_mock_test.go в authcase и repository_mock_test.go в usecase. | Во втором терминале выполните `make test-mocks`. |
+| 51–52 | В scripts/curl-demo.sh пройдите от 401 до удаления. Борис получает 403 для чужой задачи и пустой список своих. | Во втором терминале выполните `make curl-demo`. |
+| 53–56 | Остановите сервер через Ctrl+C. Перейдите в homework_go_13. | `make check-start` и `make todo` |
 
-```bash
-make -C "../../12 Занятие/classroom12" run
-# второй терминал:
-curl -i http://localhost:8080/health
-curl -i http://localhost:8080/tasks
-```
-
-Ожидаем 200 без token. Откройте classroom12/internal/task/usecase.go,
-classroom12/internal/httpapi/handler/task.go, classroom12/internal/repository/memory/task.go.
-Спросите: «Кто сейчас может читать Task? Где остаются business rules?»
-Ответ: любой клиент; правила уже в UseCase. Перед финальным запуском остановите API занятия 12.
-
-## STEP 1. User и MemoryUserRepository
-
-Добавьте internal/user/model.go, repository.go, errors.go и memory/user.go.
-Сохраняем только PasswordHash, не plaintext. Покажите map, RWMutex, nextID
-и уникальность email в Create под lock, чтобы два register не создали дубликат.
-
-## STEP 2. PasswordHasher и Register
-
-В user/usecase.go задайте интерфейс Hash/Compare, в auth/password.go — bcrypt.
-Register нормализует email, проверяет длину пароля, вызывает Hash и Repository.
-Пароль нельзя TrimSpace: вход и хешируемое значение должны совпадать с login.
-
-```bash
-go test ./internal/user -run Register -v
-go test ./internal/auth -run Bcrypt -v
-```
-
-Fake Hasher проверяет сценарий; отдельный bcrypt test подтверждает реальную
-сравнимость hash и соль. DTO ответа никогда не получает PasswordHash.
-
-## STEP 3. Login и TokenIssuer
-
-Login читает User, вызывает Compare, затем Issue(userID). Неизвестный email
-и неверный password становятся одной ErrInvalidCredentials. user.UseCase
-не импортирует bcrypt или JWT: их implementations придут через constructors.
-
-```bash
-go test ./internal/user -run Login -v
-```
-
-## STEP 4. JWTManager
-
-Покажите auth/token.go: Claims с user_id/iat/exp, Issue и Verify. Verify
-проверяет подпись, обязательный exp, положительный ID и allow-list HS256.
-JWT подписан, но payload не зашифрован. Не объясняйте JWT как замену проверке
-владения конкретной Task.
-
-```bash
-go test ./internal/auth -run JWT -v
-```
-
-Round trip проходит; expired, wrong signature/algorithm, none и missing exp
-отклоняются. Тестовые часы не требуют Sleep. Ключ берём из окружения.
-
-## STEP 5. Public register/login HTTP
-
-Добавьте dto/auth.go, mapper/user.go, handler/auth.go. Handler переводит
-JSON во входы user.UseCase, ошибки — в 400/401/409/500. User DTO публикует
-только id/email. Возвращаем token от login без записи пароля в claims.
-
-## STEP 6. Authentication middleware
-
-В middleware/auth.go определите TokenVerifier и RequireUser. Разберите
-Authorization: Bearer, Verify, 401 + return при ошибке. Не добавляйте загрузку
-Task в middleware: на этом шаге мы только устанавливаем identity.
-
-```bash
-go test ./internal/httpapi/middleware -v
-```
-
-Missing/malformed/invalid credentials дают 401 и не вызывают next.
-
-## STEP 7. Context и прежние protected routes
-
-В authctx/context.go используйте приватный тип ключа. В router.go оставьте
-health/register/login public и оберните **те же** GET/POST/PATCH/DELETE /tasks.
-В handler/task.go добавьте чтение identity и userID в TaskUseCase interface.
-Сохраните Decode/PathValue, DTO/Mapper, error mapping и r.Context().
-
-Спросите: «Почему userID не поле общего Handler?» Запросы конкурентны,
-identity принадлежит request. UseCase получает userID аргументом и не читает HTTP context.
-
-## STEP 8. Task.OwnerID и authorization
-
-Добавьте OwnerID в существующую Task Model. Создание передаёт ownerID из
-identity в Repository; поле не добавляется в request DTO. List и CountActive
-ограничены owner scope. Get/Update/Delete проверяют value.OwnerID в UseCase.
-
-Сначала покажите valid token Bob: authentication уже пройдена. Затем сравните
-OwnerID Task Alice с userID Bob и верните ErrForbidden. Handler сопоставит 403.
-
-```bash
-go test ./internal/task -v
-```
-
-Старые business tests сохраняются с аргументом userID. Новые проверяют owner,
-запрет чужих записей, отдельный лимит и список. Не заменяйте старый PATCH
-полным обновлением: nil и &false остаются различимы.
-
-## STEP 9. Composition root и интеграция
-
-Расширьте прежний main: User/Task Memory Repository → BcryptHasher/JWTManager
-→ Auth/Task UseCase → handlers → middleware → router. Никаких бизнес-решений
-в main. Подготовьте JWT_SECRET для нового учебного прогона:
+## Первый терминал на слайде 45
 
 ```bash
 export JWT_SECRET="$(openssl rand -hex 32)"
-make ci
-make run
-# второй терминал:
+LOG_LEVEL=DEBUG make run
+```
+
+Для каждого нового запуска создавайте свежий ключ. Пользователи и задачи исчезают после остановки, номера снова начинаются с единицы. В журналах смотрите операцию и статус. Значения паролей и токенов не выводите.
+
+## Второй терминал
+
+```bash
+make test-mocks
 make curl-demo
 ```
 
-Ожидаем register/login, Alice POST/GET Task, Bob GET/PATCH/DELETE → 403,
-Bob list → [], Alice partial PATCH → 200, repeated completion → 409,
-done:false → 200, DELETE → 204, deleted GET → 404. Без token /tasks → 401.
-
-## STEP 10. Возвращаемся к архитектуре 12
-
-Откройте прежние dto/task.go, mapper/task.go, handler/response.go и UseCase.
-Спросите: «Что добавилось? Что осталось?» Ответ: identity/security добавились,
-архитектурные границы, Task, PATCH, business rules и Memory Repository остались.
-Покажите исходный classroom12 и continuity.md, затем тесты прошлого урока с auth fixture.
-
-Финал: «Теперь архитектура и security готовы, но persistence всё ещё временный.
-На следующем занятии заменим Memory Repository на PostgreSQL». Не начинайте
-работу с внешней базой внутри этого урока.
+У Алисы повторное завершение даёт 409. Явное done=false возвращает задачу в работу. Удаление даёт 204, чтение удалённой задачи даёт 404. Для полной проверки отдельно выполните `make ci`.

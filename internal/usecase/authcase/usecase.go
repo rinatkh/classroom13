@@ -1,9 +1,11 @@
-package user
+package authcase
 
 import (
 	"context"
 	"errors"
 	"strings"
+
+	"github.com/rinatkh/classroom13/internal/user"
 )
 
 // PasswordHasher и TokenIssuer — небольшие интерфейсы потребителя. UseCase
@@ -23,54 +25,54 @@ type UseCase struct {
 	tokens     TokenIssuer
 }
 
-func NewUseCase(repository Repository, hasher PasswordHasher, tokens TokenIssuer) *UseCase {
+func New(repository Repository, hasher PasswordHasher, tokens TokenIssuer) *UseCase {
 	return &UseCase{repository: repository, hasher: hasher, tokens: tokens}
 }
 
-func (uc *UseCase) Register(ctx context.Context, input RegisterInput) (User, error) {
+func (uc *UseCase) Register(ctx context.Context, input user.RegisterInput) (user.User, error) {
 	email := strings.ToLower(strings.TrimSpace(input.Email))
 	password := input.Password
 	if !strings.Contains(email, "@") || strings.HasPrefix(email, "@") || strings.HasSuffix(email, "@") {
-		return User{}, ErrInvalidEmail
+		return user.User{}, user.ErrInvalidEmail
 	}
 	if len(password) < 8 || len(password) > 72 {
-		return User{}, ErrWeakPassword
+		return user.User{}, user.ErrWeakPassword
 	}
 
 	if _, err := uc.repository.GetByEmail(ctx, email); err == nil {
-		return User{}, ErrAlreadyExists
-	} else if !errors.Is(err, ErrNotFound) {
-		return User{}, err
+		return user.User{}, user.ErrAlreadyExists
+	} else if !errors.Is(err, user.ErrNotFound) {
+		return user.User{}, err
 	}
 
 	hash, err := uc.hasher.Hash(password)
 	if err != nil {
-		return User{}, err
+		return user.User{}, err
 	}
 
-	return uc.repository.Create(ctx, User{Email: email, PasswordHash: hash})
+	return uc.repository.Create(ctx, user.User{Email: email, PasswordHash: hash})
 }
 
-func (uc *UseCase) Login(ctx context.Context, input LoginInput) (LoginResult, error) {
+func (uc *UseCase) Login(ctx context.Context, input user.LoginInput) (user.LoginResult, error) {
 	if len(input.Password) < 8 || len(input.Password) > 72 {
-		return LoginResult{}, ErrInvalidCredentials
+		return user.LoginResult{}, user.ErrInvalidCredentials
 	}
 	email := strings.ToLower(strings.TrimSpace(input.Email))
 	value, err := uc.repository.GetByEmail(ctx, email)
 	if err != nil {
-		if errors.Is(err, ErrNotFound) {
-			return LoginResult{}, ErrInvalidCredentials
+		if errors.Is(err, user.ErrNotFound) {
+			return user.LoginResult{}, user.ErrInvalidCredentials
 		}
-		return LoginResult{}, err
+		return user.LoginResult{}, err
 	}
 
 	if err := uc.hasher.Compare(value.PasswordHash, input.Password); err != nil {
-		return LoginResult{}, ErrInvalidCredentials
+		return user.LoginResult{}, user.ErrInvalidCredentials
 	}
 
 	token, err := uc.tokens.Issue(value.ID)
 	if err != nil {
-		return LoginResult{}, err
+		return user.LoginResult{}, err
 	}
-	return LoginResult{Token: token}, nil
+	return user.LoginResult{Token: token}, nil
 }

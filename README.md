@@ -9,6 +9,12 @@ curl demo и шесть endpoints. В classroom12 ещё нет пользова
 request context и ownership к этому же Task API. Архитектура прошлого урока
 сохраняется; новая предметная модель вместо Task не создаётся.
 
+## Как перейти от занятия 12
+
+Сравните [TaskUseCase](internal/httpapi/handler/usecase.go) и [Repository](internal/usecase/repository.go) с теми же файлами в classroom12. В методах сценария появился userID. Модель Task по-прежнему проверяет повторное завершение, а сценарий проверяет владельца и отдельный лимит в 20 активных задач. Новая ветка начинается с [AuthUseCase](internal/httpapi/handler/auth_usecase.go). Регистрация и вход находятся в [authcase](internal/usecase/authcase/usecase.go).
+
+Для показа без сервера выполните `make test-mocks`. Подмены вынесены в файлы `*_mock_test.go`. [Порядок показа по слайдам](docs/live-coding-script.md).
+
 ## Быстрый старт
 
 Нужен Go 1.22+, curl и Python 3 для curl demo. Для нового учебного прогона
@@ -98,12 +104,14 @@ UseCase не извлекает identity из HTTP context и не импорт�
 
 | Пакет | Ответственность |
 |---|---|
-| internal/task | Task, UseCase, Repository interface, business rules/errors |
+| internal/task | Модель Task, ValidateCompletion и ошибки |
+| internal/usecase | Сценарии задач, интерфейс Repository и проверка владельца |
 | internal/repository/memory/task.go | прежняя map/RWMutex/nextID, добавлен owner scope |
 | internal/httpapi/dto/task.go | прежние request/response DTO |
 | internal/httpapi/mapper/task.go | прежний Model → DTO |
 | internal/httpapi/handler/task.go | прежние HTTP-обязанности + передача userID |
-| internal/user | User, Repository, AuthUseCase, PasswordHasher/TokenIssuer contracts |
+| internal/user | Модель User, входные данные и ошибки |
+| internal/usecase/authcase | Регистрация, вход и интерфейсы Repository, PasswordHasher и TokenIssuer |
 | internal/auth | BcryptHasher и JWTManager implementations |
 | internal/httpapi/authctx | приватный тип ключа identity в context |
 | internal/httpapi/middleware | TokenVerifier contract и RequireUser |
@@ -129,7 +137,7 @@ go test -race ./...
 его lifecycle/contract tests выполняются с authenticated owner fixture.
 Добавлены ownership, per-user limit, JWT/signature/expiration/algorithm,
 реальный bcrypt, middleware/context, конкурентный duplicate email и полный
-register/login → Task → Bob forbidden сценарий. Fake Repository/Hasher/Issuer/
+register/login → Task → Bob forbidden сценарий. Mock Repository/Hasher/Issuer/
 Verifier сохраняют unit-testing подход.
 
 `make curl-demo` показывает 401, register/login Alice и Bob, создание Task,
@@ -143,8 +151,7 @@ PATCH, повторное завершение 409, done:false, DELETE 204 и GE
 О JWT-модели этого урока: [security notes](docs/security-notes.md).
 
 Теперь архитектура и security готовы, но persistence всё ещё временный.
-На занятии 14 заменим Memory Repository на PostgreSQL через прежние interfaces
-и wiring, сохраняя HTTP/business layers. В этом занятии базы и SQL нет.
+На занятии 14 добавим поиск и выдачу по страницам для задач текущего пользователя. Хранилище останется в памяти.
 
 ## Логи
 

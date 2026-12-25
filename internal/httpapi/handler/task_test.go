@@ -10,55 +10,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/rinatkh/classroom13/internal/httpapi"
-	"github.com/rinatkh/classroom13/internal/httpapi/handler"
-	"github.com/rinatkh/classroom13/internal/httpapi/middleware"
 	"github.com/rinatkh/classroom13/internal/task"
 )
 
-type fakeUseCase struct {
-	createFn func(context.Context, int64, task.CreateInput) (task.Task, error)
-	getFn    func(context.Context, int64, int64) (task.Task, error)
-	listFn   func(context.Context, int64) ([]task.Task, error)
-	updateFn func(context.Context, int64, int64, task.UpdateInput) (task.Task, error)
-	deleteFn func(context.Context, int64, int64) error
-}
-
-func (f *fakeUseCase) Create(ctx context.Context, userID int64, input task.CreateInput) (task.Task, error) {
-	return f.createFn(ctx, userID, input)
-}
-func (f *fakeUseCase) Get(ctx context.Context, userID, id int64) (task.Task, error) {
-	return f.getFn(ctx, userID, id)
-}
-func (f *fakeUseCase) List(ctx context.Context, userID int64) ([]task.Task, error) {
-	return f.listFn(ctx, userID)
-}
-func (f *fakeUseCase) Update(
-	ctx context.Context,
-	userID, id int64,
-	input task.UpdateInput,
-) (task.Task, error) {
-	return f.updateFn(ctx, userID, id, input)
-}
-func (f *fakeUseCase) Delete(ctx context.Context, userID, id int64) error {
-	return f.deleteFn(ctx, userID, id)
-}
-
-type validVerifier struct{}
-
-func (validVerifier) Verify(string) (int64, error) { return 1, nil }
-
-func newRouter(useCase *fakeUseCase) http.Handler {
-	router := httpapi.NewRouter(handler.NewAuthHandler(nil), handler.NewTaskHandler(useCase), middleware.NewAuth(validVerifier{}))
-	// HTTP unit tests isolate Task transport with a fake authenticated identity.
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Header.Set("Authorization", "Bearer unit-test")
-		router.ServeHTTP(w, r)
-	})
-}
-
 func TestCreateInvalidJSONReturns400(t *testing.T) {
-	useCase := &fakeUseCase{
+	useCase := &useCaseMock{
 		createFn: func(context.Context, int64, task.CreateInput) (task.Task, error) {
 			t.Fatal("use case не должен вызываться для сломанного JSON")
 			return task.Task{}, nil
@@ -74,7 +30,7 @@ func TestCreateInvalidJSONReturns400(t *testing.T) {
 }
 
 func TestCreateBusinessValidationReturns400(t *testing.T) {
-	useCase := &fakeUseCase{
+	useCase := &useCaseMock{
 		createFn: func(context.Context, int64, task.CreateInput) (task.Task, error) {
 			return task.Task{}, task.ErrEmptyTitle
 		},
@@ -89,7 +45,7 @@ func TestCreateBusinessValidationReturns400(t *testing.T) {
 }
 
 func TestGetNotFoundReturns404(t *testing.T) {
-	useCase := &fakeUseCase{
+	useCase := &useCaseMock{
 		getFn: func(context.Context, int64, int64) (task.Task, error) {
 			return task.Task{}, task.ErrNotFound
 		},
@@ -104,7 +60,7 @@ func TestGetNotFoundReturns404(t *testing.T) {
 }
 
 func TestUpdateConflictReturns409(t *testing.T) {
-	useCase := &fakeUseCase{
+	useCase := &useCaseMock{
 		updateFn: func(context.Context, int64, int64, task.UpdateInput) (task.Task, error) {
 			return task.Task{}, task.ErrAlreadyComplete
 		},
@@ -124,7 +80,7 @@ func TestUpdateConflictReturns409(t *testing.T) {
 
 func TestCreateSuccessReturns201AndPublicDTO(t *testing.T) {
 	createdAt := time.Date(2026, time.September, 22, 12, 0, 0, 0, time.UTC)
-	useCase := &fakeUseCase{
+	useCase := &useCaseMock{
 		createFn: func(_ context.Context, userID int64, input task.CreateInput) (task.Task, error) {
 			return task.Task{
 				ID:        42,
@@ -154,7 +110,7 @@ func TestCreateSuccessReturns201AndPublicDTO(t *testing.T) {
 }
 
 func TestUnexpectedErrorReturnsNeutral500(t *testing.T) {
-	useCase := &fakeUseCase{
+	useCase := &useCaseMock{
 		createFn: func(context.Context, int64, task.CreateInput) (task.Task, error) {
 			return task.Task{}, errors.New("password=secret schema=private")
 		},

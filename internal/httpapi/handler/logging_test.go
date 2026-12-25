@@ -2,7 +2,6 @@ package handler
 
 import (
 	"bytes"
-	"errors"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -10,17 +9,6 @@ import (
 
 	"github.com/rinatkh/classroom13/internal/logging"
 )
-
-type failingLogWriter struct {
-	header http.Header
-	status int
-}
-
-func (w *failingLogWriter) Header() http.Header    { return w.header }
-func (w *failingLogWriter) WriteHeader(status int) { w.status = status }
-func (w *failingLogWriter) Write([]byte) (int, error) {
-	return 0, errors.New("private-token-in-writer-error")
-}
 
 func TestResponseFailureLogsWithoutLeakingData(t *testing.T) {
 	var output bytes.Buffer
@@ -31,7 +19,7 @@ func TestResponseFailureLogsWithoutLeakingData(t *testing.T) {
 	previous := slog.Default()
 	slog.SetDefault(logger)
 	t.Cleanup(func() { slog.SetDefault(previous) })
-	writer := &failingLogWriter{header: make(http.Header)}
+	writer := &responseWriterMock{header: make(http.Header)}
 	writeJSON(writer, http.StatusOK, map[string]string{"title": "private-body-value"})
 	log := output.String()
 	if !strings.Contains(log, `"level":"ERROR"`) || strings.Contains(log, "private-") {
