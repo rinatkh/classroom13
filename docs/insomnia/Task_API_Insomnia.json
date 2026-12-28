@@ -1,0 +1,1527 @@
+{
+  "_type": "export",
+  "__export_format": 4,
+  "__export_date": "2026-12-28T13:49:00.328Z",
+  "__export_source": "insomnia.desktop.app",
+  "resources": [
+    {
+      "_id": "wrk_98b7121f34ac5be1b43092be37300208",
+      "_type": "workspace",
+      "name": "Users и Task API — занятие 13",
+      "scope": "collection",
+      "description": "Запустите classroom13 и начните с 01.01. Выполняйте запросы по номерам. Сравните 04.01–04.03 на одной задаче. Папка 08 дополнительно создаёт 20 задач Alice для проверки лимита."
+    },
+    {
+      "_id": "env_dd10174ae8d557e18a8c72cff75c2b25",
+      "_type": "environment",
+      "parentId": "wrk_98b7121f34ac5be1b43092be37300208",
+      "name": "Base Environment",
+      "data": {
+        "base_url": "http://localhost:8080",
+        "alice_email": "alice@example.com",
+        "bob_email": "bob@example.com",
+        "alice_token": "",
+        "bob_token": "",
+        "alice_task_id": "",
+        "second_task_id": "",
+        "bob_task_id": "",
+        "limit_task_id": ""
+      }
+    },
+    {
+      "_id": "fld_3527f2ebd0a35ff49cdeae1f43151697",
+      "_type": "request_group",
+      "parentId": "wrk_98b7121f34ac5be1b43092be37300208",
+      "name": "01 Старт · публичный и защищённый маршруты",
+      "description": "Начинайте каждый показ с 01.01. Повторный вызов этого запроса сбрасывает переменные демонстрации.",
+      "metaSortKey": 1000,
+      "environment": {}
+    },
+    {
+      "_id": "req_e3f1f6eb9cbb5b37b35287968746afab",
+      "_type": "request",
+      "parentId": "fld_3527f2ebd0a35ff49cdeae1f43151697",
+      "name": "01.01 GET /health · новый показ — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/health",
+      "description": "Проверяем сервер. После ответа скрипт готовит уникальные email для Alice и Bob и очищает токены и ID предыдущего показа.",
+      "headers": [],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 1000,
+      "afterResponseScript": "insomnia.test(\"01.01 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.status).to.equal(\"ok\");\n  const run = Date.now();\n  const env = insomnia.baseEnvironment;\n  env.set(\"alice_email\", \"alice-\" + run + \"@example.com\");\n  env.set(\"bob_email\", \"bob-\" + run + \"@example.com\");\n  for (const key of [\"alice_token\", \"bob_token\", \"alice_task_id\", \"second_task_id\", \"bob_task_id\", \"limit_task_id\"]) {\n    env.set(key, \"\");\n  }\n});"
+    },
+    {
+      "_id": "req_5b84f415f1805806938c5fdfb8ba0bab",
+      "_type": "request",
+      "parentId": "fld_3527f2ebd0a35ff49cdeae1f43151697",
+      "name": "01.02 GET /tasks · без токена — 401",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Middleware отклоняет запрос до вызова обработчика. Найдите WWW-Authenticate в заголовках ответа.",
+      "headers": [],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 2000,
+      "afterResponseScript": "insomnia.test(\"01.02 · HTTP 401\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(401);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"authentication required\");\n  const header = insomnia.response.headers.find(h => h.key.toLowerCase() === \"www-authenticate\");\n  insomnia.expect(header.value).to.equal(\"Bearer\");\n});"
+    },
+    {
+      "_id": "req_1a3789c7c9325fe7825e4a9b7d568e01",
+      "_type": "request",
+      "parentId": "fld_3527f2ebd0a35ff49cdeae1f43151697",
+      "name": "01.03 GET /tasks · неверная схема — 401",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Middleware отклоняет запрос до вызова обработчика. Найдите WWW-Authenticate в заголовках ответа.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Basic demo"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 3000,
+      "afterResponseScript": "insomnia.test(\"01.03 · HTTP 401\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(401);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"authentication required\");\n  const header = insomnia.response.headers.find(h => h.key.toLowerCase() === \"www-authenticate\");\n  insomnia.expect(header.value).to.equal(\"Bearer\");\n});"
+    },
+    {
+      "_id": "req_d48f0dc1591e50aa9f10b8f5bede683e",
+      "_type": "request",
+      "parentId": "fld_3527f2ebd0a35ff49cdeae1f43151697",
+      "name": "01.04 GET /tasks · недействительный JWT — 401",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Middleware отклоняет запрос до вызова обработчика. Найдите WWW-Authenticate в заголовках ответа.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer invalid-token"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 4000,
+      "afterResponseScript": "insomnia.test(\"01.04 · HTTP 401\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(401);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"authentication required\");\n  const header = insomnia.response.headers.find(h => h.key.toLowerCase() === \"www-authenticate\");\n  insomnia.expect(header.value).to.equal(\"Bearer\");\n});"
+    },
+    {
+      "_id": "fld_60953e2a966b5ae3a6a07ed6cafe589d",
+      "_type": "request_group",
+      "parentId": "wrk_98b7121f34ac5be1b43092be37300208",
+      "name": "02 Users · регистрация и аутентификация",
+      "description": "У каждого пользователя свой пароль и токен. Сравните ответы на неверный пароль и неизвестный email.",
+      "metaSortKey": 2000,
+      "environment": {}
+    },
+    {
+      "_id": "req_6d61469ed42854dbbd4b688c4a439588",
+      "_type": "request",
+      "parentId": "fld_60953e2a966b5ae3a6a07ed6cafe589d",
+      "name": "02.01 POST /register · Alice — 201",
+      "method": "POST",
+      "url": "{{ _.base_url }}/register",
+      "description": "Ответ содержит только id и email. Для получения JWT нужен отдельный вход.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.alice_email }}\",\n  \"password\": \"Demo-alice-2026\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 1000,
+      "afterResponseScript": "insomnia.test(\"02.01 · HTTP 201\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(201);\n  const data = insomnia.response.json();\n  insomnia.expect(data.id).to.be.above(0);\n  insomnia.expect(data.email).to.equal(insomnia.baseEnvironment.get(\"alice_email\"));\n  insomnia.expect(Object.keys(data).sort()).to.eql([\"email\", \"id\"]);\n});"
+    },
+    {
+      "_id": "req_01121a6248a25c99a6b3d5209dd1ab14",
+      "_type": "request",
+      "parentId": "fld_60953e2a966b5ae3a6a07ed6cafe589d",
+      "name": "02.02 POST повторный email Alice — 409",
+      "method": "POST",
+      "url": "{{ _.base_url }}/register",
+      "description": "Пробелы по краям и регистр не влияют на уникальность email.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"  {{ _.alice_email }}  \",\n  \"password\": \"Demo-alice-2026\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 2000,
+      "afterResponseScript": "insomnia.test(\"02.02 · HTTP 409\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(409);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"user already exists\");\n});"
+    },
+    {
+      "_id": "req_5176c830e33558bea7841d27a76bb7cf",
+      "_type": "request",
+      "parentId": "fld_60953e2a966b5ae3a6a07ed6cafe589d",
+      "name": "02.03 POST Alice · неверный пароль — 401",
+      "method": "POST",
+      "url": "{{ _.base_url }}/login",
+      "description": "Сравните текст ошибки со следующим ответом.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.alice_email }}\",\n  \"password\": \"wrong-password\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 3000,
+      "afterResponseScript": "insomnia.test(\"02.03 · HTTP 401\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(401);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"invalid credentials\");\n});"
+    },
+    {
+      "_id": "req_a4152a61f9525368a803cd612bc778a6",
+      "_type": "request",
+      "parentId": "fld_60953e2a966b5ae3a6a07ed6cafe589d",
+      "name": "02.04 POST неизвестный email — 401",
+      "method": "POST",
+      "url": "{{ _.base_url }}/login",
+      "description": "Bob ещё не зарегистрирован. Сервер возвращает ту же ошибку, что и при неверном пароле.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.bob_email }}\",\n  \"password\": \"Demo-bob-2026\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 4000,
+      "afterResponseScript": "insomnia.test(\"02.04 · HTTP 401\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(401);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"invalid credentials\");\n});"
+    },
+    {
+      "_id": "req_fbe016838d915f52afd27638cc81619c",
+      "_type": "request",
+      "parentId": "fld_60953e2a966b5ae3a6a07ed6cafe589d",
+      "name": "02.05 POST /login · Alice — 200",
+      "method": "POST",
+      "url": "{{ _.base_url }}/login",
+      "description": "После входа скрипт сохраняет JWT в alice_token. Следующие запросы подставляют его в заголовок Authorization.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.alice_email }}\",\n  \"password\": \"Demo-alice-2026\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 5000,
+      "afterResponseScript": "insomnia.test(\"02.05 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.token).to.be.a(\"string\");\n  insomnia.expect(data.token.split(\".\").length).to.equal(3);\n  insomnia.baseEnvironment.set(\"alice_token\", data.token);\n});"
+    },
+    {
+      "_id": "req_2db0348706f35d15b660cac5cbec2585",
+      "_type": "request",
+      "parentId": "fld_60953e2a966b5ae3a6a07ed6cafe589d",
+      "name": "02.06 POST /register · Bob — 201",
+      "method": "POST",
+      "url": "{{ _.base_url }}/register",
+      "description": "Ответ содержит только id и email. Для получения JWT нужен отдельный вход.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.bob_email }}\",\n  \"password\": \"Demo-bob-2026\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 6000,
+      "afterResponseScript": "insomnia.test(\"02.06 · HTTP 201\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(201);\n  const data = insomnia.response.json();\n  insomnia.expect(data.id).to.be.above(0);\n  insomnia.expect(data.email).to.equal(insomnia.baseEnvironment.get(\"bob_email\"));\n  insomnia.expect(Object.keys(data).sort()).to.eql([\"email\", \"id\"]);\n});"
+    },
+    {
+      "_id": "req_c9609a600e6e5f429f213597470766df",
+      "_type": "request",
+      "parentId": "fld_60953e2a966b5ae3a6a07ed6cafe589d",
+      "name": "02.07 POST /login · Bob — 200",
+      "method": "POST",
+      "url": "{{ _.base_url }}/login",
+      "description": "После входа скрипт сохраняет JWT в bob_token. Следующие запросы подставляют его в заголовок Authorization.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.bob_email }}\",\n  \"password\": \"Demo-bob-2026\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 7000,
+      "afterResponseScript": "insomnia.test(\"02.07 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.token).to.be.a(\"string\");\n  insomnia.expect(data.token.split(\".\").length).to.equal(3);\n  insomnia.baseEnvironment.set(\"bob_token\", data.token);\n});"
+    },
+    {
+      "_id": "fld_8a137479f2885f18ba83f84e61739eb8",
+      "_type": "request_group",
+      "parentId": "wrk_98b7121f34ac5be1b43092be37300208",
+      "name": "03 Task API · задачи Alice",
+      "description": "Повторяем занятие 10 с Authorization в Headers. ID приходят от сервера.",
+      "metaSortKey": 3000,
+      "environment": {}
+    },
+    {
+      "_id": "req_410678f5f8e35b01bf330b890b922733",
+      "_type": "request",
+      "parentId": "fld_8a137479f2885f18ba83f84e61739eb8",
+      "name": "03.01 GET Alice · пустой список — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Сравните ID в ответе с задачами, созданными от имени Alice. В списке видны только свои задачи.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 1000,
+      "afterResponseScript": "insomnia.test(\"03.01 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.map(t => t.id)).to.eql([]);\n});"
+    },
+    {
+      "_id": "req_b331ea560f36571c971c94d5f0d76e08",
+      "_type": "request",
+      "parentId": "fld_8a137479f2885f18ba83f84e61739eb8",
+      "name": "03.02 POST Alice · первая задача — 201",
+      "method": "POST",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Проверьте Location и поля id, title, done. Владелец определяется по JWT.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"Learn HTTP\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 2000,
+      "afterResponseScript": "insomnia.test(\"03.02 · HTTP 201\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(201);\n  const data = insomnia.response.json();\n  insomnia.expect(data.id).to.be.above(0);\n  insomnia.expect(data).to.eql({id: data.id, title: \"Learn HTTP\", done: false});\n  const location = insomnia.response.headers.find(h => h.key.toLowerCase() === \"location\");\n  insomnia.expect(location.value).to.equal(\"/tasks/\" + data.id);\n  insomnia.baseEnvironment.set(\"alice_task_id\", String(data.id));\n});"
+    },
+    {
+      "_id": "req_16bb992ac7a05e23959a884a4f84cda8",
+      "_type": "request",
+      "parentId": "fld_8a137479f2885f18ba83f84e61739eb8",
+      "name": "03.03 POST Alice · вторая задача — 201",
+      "method": "POST",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Сохраняем второй ID отдельно для удаления.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"Write handler tests\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 3000,
+      "afterResponseScript": "insomnia.test(\"03.03 · HTTP 201\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(201);\n  const data = insomnia.response.json();\n  insomnia.expect(data.id).to.be.above(0);\n  insomnia.expect(data).to.eql({id: data.id, title: \"Write handler tests\", done: false});\n  const location = insomnia.response.headers.find(h => h.key.toLowerCase() === \"location\");\n  insomnia.expect(location.value).to.equal(\"/tasks/\" + data.id);\n  insomnia.baseEnvironment.set(\"second_task_id\", String(data.id));\n});"
+    },
+    {
+      "_id": "req_6469221787d45db086a576a46f642bf2",
+      "_type": "request",
+      "parentId": "fld_8a137479f2885f18ba83f84e61739eb8",
+      "name": "03.04 GET Alice · две задачи — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Сравните ID в ответе с задачами, созданными от имени Alice. В списке видны только свои задачи.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 4000,
+      "afterResponseScript": "insomnia.test(\"03.04 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.map(t => t.id)).to.eql([Number(insomnia.baseEnvironment.get(\"alice_task_id\")), Number(insomnia.baseEnvironment.get(\"second_task_id\"))]);\n});"
+    },
+    {
+      "_id": "req_b72106ec693f5ebc8941aabfefabd18d",
+      "_type": "request",
+      "parentId": "fld_8a137479f2885f18ba83f84e61739eb8",
+      "name": "03.05 GET Alice · первая задача — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Пользователь и владелец совпадают.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 5000,
+      "afterResponseScript": "insomnia.test(\"03.05 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data).to.eql({id: Number(insomnia.baseEnvironment.get(\"alice_task_id\")), title: \"Learn HTTP\", done: false});\n});"
+    },
+    {
+      "_id": "fld_ebf913fc793458e4bd4c41f4c46bbbae",
+      "_type": "request_group",
+      "parentId": "wrk_98b7121f34ac5be1b43092be37300208",
+      "name": "04 Авторизация · одна задача, разные пользователи",
+      "description": "Сравните первые три запроса. Метод и URL одинаковые. Меняется только Authorization.",
+      "metaSortKey": 4000,
+      "environment": {}
+    },
+    {
+      "_id": "req_3a723775077f55b8b5b960fee393e2ec",
+      "_type": "request",
+      "parentId": "fld_ebf913fc793458e4bd4c41f4c46bbbae",
+      "name": "04.01 GET задача Alice · без токена — 401",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Middleware отклоняет запрос до вызова обработчика. Найдите WWW-Authenticate в заголовках ответа.",
+      "headers": [],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 1000,
+      "afterResponseScript": "insomnia.test(\"04.01 · HTTP 401\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(401);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"authentication required\");\n  const header = insomnia.response.headers.find(h => h.key.toLowerCase() === \"www-authenticate\");\n  insomnia.expect(header.value).to.equal(\"Bearer\");\n});"
+    },
+    {
+      "_id": "req_df012291f13c52a6bc4837f72324ad3c",
+      "_type": "request",
+      "parentId": "fld_ebf913fc793458e4bd4c41f4c46bbbae",
+      "name": "04.02 GET задача Alice · токен Alice — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Alice вошла и владеет этой задачей. Сравните следующий запрос.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 2000,
+      "afterResponseScript": "insomnia.test(\"04.02 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data).to.eql({id: Number(insomnia.baseEnvironment.get(\"alice_task_id\")), title: \"Learn HTTP\", done: false});\n});"
+    },
+    {
+      "_id": "req_82cf1940a7ff5009af5342db1b1698a8",
+      "_type": "request",
+      "parentId": "fld_ebf913fc793458e4bd4c41f4c46bbbae",
+      "name": "04.03 GET задача Alice · Bob · чтение — 403",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "JWT Bob действителен. Владелец задачи — Alice. Проверка в Task UseCase запрещает операцию.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.bob_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 3000,
+      "afterResponseScript": "insomnia.test(\"04.03 · HTTP 403\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(403);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"нет доступа к задаче\");\n});"
+    },
+    {
+      "_id": "req_7cfae2aeb06d503588b95ac0b80a5c94",
+      "_type": "request",
+      "parentId": "fld_ebf913fc793458e4bd4c41f4c46bbbae",
+      "name": "04.04 PATCH задача Alice · Bob · изменение — 403",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "JWT Bob действителен. Владелец задачи — Alice. Проверка в Task UseCase запрещает операцию.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.bob_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"done\": true\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 4000,
+      "afterResponseScript": "insomnia.test(\"04.04 · HTTP 403\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(403);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"нет доступа к задаче\");\n});"
+    },
+    {
+      "_id": "req_bdb8d4125b3e5de7adb100c369305adf",
+      "_type": "request",
+      "parentId": "fld_ebf913fc793458e4bd4c41f4c46bbbae",
+      "name": "04.05 DELETE задача Alice · Bob · удаление — 403",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "JWT Bob действителен. Владелец задачи — Alice. Проверка в Task UseCase запрещает операцию.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.bob_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 5000,
+      "afterResponseScript": "insomnia.test(\"04.05 · HTTP 403\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(403);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"нет доступа к задаче\");\n});"
+    },
+    {
+      "_id": "req_28ef846e5e295e49a51db96f426313af",
+      "_type": "request",
+      "parentId": "fld_ebf913fc793458e4bd4c41f4c46bbbae",
+      "name": "04.06 GET Alice · задача осталась без изменений — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Проверяем, что Bob не смог завершить или удалить задачу.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 6000,
+      "afterResponseScript": "insomnia.test(\"04.06 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data).to.eql({id: Number(insomnia.baseEnvironment.get(\"alice_task_id\")), title: \"Learn HTTP\", done: false});\n});"
+    },
+    {
+      "_id": "req_bc6d7b50d490589cac61b446dd65e310",
+      "_type": "request",
+      "parentId": "fld_ebf913fc793458e4bd4c41f4c46bbbae",
+      "name": "04.07 GET Bob · пустой список — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Сравните ID в ответе с задачами, созданными от имени Bob. В списке видны только свои задачи.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.bob_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 7000,
+      "afterResponseScript": "insomnia.test(\"04.07 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.map(t => t.id)).to.eql([]);\n});"
+    },
+    {
+      "_id": "req_0dbe953fdf32560dbb06aa27a9b676e5",
+      "_type": "request",
+      "parentId": "fld_ebf913fc793458e4bd4c41f4c46bbbae",
+      "name": "04.08 POST Bob · своя задача — 201",
+      "method": "POST",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Bob может создавать собственные задачи.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.bob_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"Задача Bob\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 8000,
+      "afterResponseScript": "insomnia.test(\"04.08 · HTTP 201\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(201);\n  const data = insomnia.response.json();\n  insomnia.expect(data.id).to.be.above(0);\n  insomnia.expect(data).to.eql({id: data.id, title: \"Задача Bob\", done: false});\n  const location = insomnia.response.headers.find(h => h.key.toLowerCase() === \"location\");\n  insomnia.expect(location.value).to.equal(\"/tasks/\" + data.id);\n  insomnia.baseEnvironment.set(\"bob_task_id\", String(data.id));\n});"
+    },
+    {
+      "_id": "req_0d197ea16d5a53c2bd8306a445f142b9",
+      "_type": "request",
+      "parentId": "fld_ebf913fc793458e4bd4c41f4c46bbbae",
+      "name": "04.09 GET Bob · только своя задача — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Сравните ID в ответе с задачами, созданными от имени Bob. В списке видны только свои задачи.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.bob_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 9000,
+      "afterResponseScript": "insomnia.test(\"04.09 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.map(t => t.id)).to.eql([Number(insomnia.baseEnvironment.get(\"bob_task_id\"))]);\n});"
+    },
+    {
+      "_id": "req_cb74efa54cec5519979ee313c2a4c709",
+      "_type": "request",
+      "parentId": "fld_ebf913fc793458e4bd4c41f4c46bbbae",
+      "name": "04.10 GET Alice · по-прежнему две задачи — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Сравните ID в ответе с задачами, созданными от имени Alice. В списке видны только свои задачи.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 10000,
+      "afterResponseScript": "insomnia.test(\"04.10 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.map(t => t.id)).to.eql([Number(insomnia.baseEnvironment.get(\"alice_task_id\")), Number(insomnia.baseEnvironment.get(\"second_task_id\"))]);\n});"
+    },
+    {
+      "_id": "fld_277913c86baf5877b019d9faf1e1d5df",
+      "_type": "request_group",
+      "parentId": "wrk_98b7121f34ac5be1b43092be37300208",
+      "name": "05 Task API · частичное обновление",
+      "description": "Меняем одну задачу. Пропущенные поля сохраняют прежние значения.",
+      "metaSortKey": 5000,
+      "environment": {}
+    },
+    {
+      "_id": "req_e516373755a25c90976f55f4b4a59985",
+      "_type": "request",
+      "parentId": "fld_277913c86baf5877b019d9faf1e1d5df",
+      "name": "05.01 PATCH Alice · только title — 200",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Сервер убирает пробелы по краям. Значение done сохраняется.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"  Изучить Bearer JWT  \"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 1000,
+      "afterResponseScript": "insomnia.test(\"05.01 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data).to.eql({id: Number(insomnia.baseEnvironment.get(\"alice_task_id\")), title: \"Изучить Bearer JWT\", done: false});\n});"
+    },
+    {
+      "_id": "req_ba22f1effacc55eaaad2dfd2fcc150d9",
+      "_type": "request",
+      "parentId": "fld_277913c86baf5877b019d9faf1e1d5df",
+      "name": "05.02 PATCH Alice · завершить — 200",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Передаём только done. Проверьте, что title сохранился.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"done\": true\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 2000,
+      "afterResponseScript": "insomnia.test(\"05.02 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data).to.eql({id: Number(insomnia.baseEnvironment.get(\"alice_task_id\")), title: \"Изучить Bearer JWT\", done: true});\n});"
+    },
+    {
+      "_id": "req_2609ec79efef5002ae1025b46f2e3f64",
+      "_type": "request",
+      "parentId": "fld_277913c86baf5877b019d9faf1e1d5df",
+      "name": "05.03 PATCH Alice · завершить повторно — 409",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Владелец имеет доступ, но задачу уже завершили.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"done\": true\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 3000,
+      "afterResponseScript": "insomnia.test(\"05.03 · HTTP 409\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(409);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"задача уже завершена\");\n});"
+    },
+    {
+      "_id": "req_f7daa3cb7a0852498495fe1242f28c29",
+      "_type": "request",
+      "parentId": "fld_277913c86baf5877b019d9faf1e1d5df",
+      "name": "05.04 PATCH Alice · вернуть в работу — 200",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Явное false отличается от отсутствия поля done.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"done\": false\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 4000,
+      "afterResponseScript": "insomnia.test(\"05.04 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data).to.eql({id: Number(insomnia.baseEnvironment.get(\"alice_task_id\")), title: \"Изучить Bearer JWT\", done: false});\n});"
+    },
+    {
+      "_id": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "_type": "request_group",
+      "parentId": "wrk_98b7121f34ac5be1b43092be37300208",
+      "name": "06 Ошибки · Users и Task API",
+      "description": "Все ответы 400 ожидаемы. Сравните ошибки декодирования JSON и проверки значений.",
+      "metaSortKey": 6000,
+      "environment": {}
+    },
+    {
+      "_id": "req_9dd3a3b4af4e54f99b85c79ab92d007b",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.01 POST /register · неверный email — 400",
+      "method": "POST",
+      "url": "{{ _.base_url }}/register",
+      "description": "Сервер отклоняет запрос. Ожидаемая ошибка — email is invalid.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"alice\",\n  \"password\": \"Demo-alice-2026\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 1000,
+      "afterResponseScript": "insomnia.test(\"06.01 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"email is invalid\");\n});"
+    },
+    {
+      "_id": "req_857e4ca2323a5483b06a979a60166427",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.02 POST /register · короткий пароль — 400",
+      "method": "POST",
+      "url": "{{ _.base_url }}/register",
+      "description": "Сервер отклоняет запрос. Ожидаемая ошибка — password must contain between 8 and 72 bytes.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.alice_email }}\",\n  \"password\": \"short\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 2000,
+      "afterResponseScript": "insomnia.test(\"06.02 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"password must contain between 8 and 72 bytes\");\n});"
+    },
+    {
+      "_id": "req_19a1bdb7de6853c0bb409d0cc44a1dc8",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.03 POST /register · пароль длиннее 72 байт — 400",
+      "method": "POST",
+      "url": "{{ _.base_url }}/register",
+      "description": "Сервер отклоняет запрос. Ожидаемая ошибка — password must contain between 8 and 72 bytes.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.alice_email }}\",\n  \"password\": \"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 3000,
+      "afterResponseScript": "insomnia.test(\"06.03 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"password must contain between 8 and 72 bytes\");\n});"
+    },
+    {
+      "_id": "req_776768c2f74557cc8de85847cb7f28e2",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.04 POST /register · лишнее поле role — 400",
+      "method": "POST",
+      "url": "{{ _.base_url }}/register",
+      "description": "Сервер отклоняет запрос. Ожидаемая ошибка — invalid JSON.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.alice_email }}\",\n  \"password\": \"Demo-alice-2026\",\n  \"role\": \"admin\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 4000,
+      "afterResponseScript": "insomnia.test(\"06.04 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"invalid JSON\");\n});"
+    },
+    {
+      "_id": "req_11b600c5b0c254ef84cc47aa1124be8c",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.05 POST /login · неверный тип password — 400",
+      "method": "POST",
+      "url": "{{ _.base_url }}/login",
+      "description": "Сервер отклоняет запрос. Ожидаемая ошибка — invalid JSON.",
+      "headers": [
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"email\": \"{{ _.alice_email }}\",\n  \"password\": 42\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 5000,
+      "afterResponseScript": "insomnia.test(\"06.05 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"invalid JSON\");\n});"
+    },
+    {
+      "_id": "req_22f05068f01a597990647ebcd9826ccf",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.06 POST оборванный JSON — 400",
+      "method": "POST",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Ошибка в теле намеренная. Отправьте его без исправлений.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"title\":"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 6000,
+      "afterResponseScript": "insomnia.test(\"06.06 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"некорректный JSON\");\n});"
+    },
+    {
+      "_id": "req_4afd673f7e555ca98011fc958c179166",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.07 POST два объекта подряд — 400",
+      "method": "POST",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Допустим только один JSON-объект.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\"title\":\"A\"}\n{\"title\":\"B\"}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 7000,
+      "afterResponseScript": "insomnia.test(\"06.07 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"некорректный JSON\");\n});"
+    },
+    {
+      "_id": "req_bac60c2943eb5bd4a0f6312eecc52ba7",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.08 POST пустой title — 400",
+      "method": "POST",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Пробелы удаляются перед проверкой названия.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"   \"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 8000,
+      "afterResponseScript": "insomnia.test(\"06.08 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"заголовок задачи не должен быть пустым\");\n});"
+    },
+    {
+      "_id": "req_4adbc33785305c29aaa03d8f09bdb78e",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.09 POST owner_id в теле — 400",
+      "method": "POST",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Поле owner_id отсутствует во входном DTO. Владельца определяет сервер.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"Чужая задача\",\n  \"owner_id\": 1\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 9000,
+      "afterResponseScript": "insomnia.test(\"06.09 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"некорректный JSON\");\n});"
+    },
+    {
+      "_id": "req_608d15eb4f745d09ab0e21841740d360",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.10 GET нулевой ID — 400",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks/0",
+      "description": "ID должен быть больше нуля.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 10000,
+      "afterResponseScript": "insomnia.test(\"06.10 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"id должен быть положительным целым числом\");\n});"
+    },
+    {
+      "_id": "req_1d14e9e019f55531b2be07f78cca4a26",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.11 GET текст вместо ID — 400",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks/abc",
+      "description": "ID должен быть целым числом.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 11000,
+      "afterResponseScript": "insomnia.test(\"06.11 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"id должен быть положительным целым числом\");\n});"
+    },
+    {
+      "_id": "req_2275eae903e752139cbbf3ddde6534dc",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.12 PATCH пустой объект — 400",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Укажите title или done.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 12000,
+      "afterResponseScript": "insomnia.test(\"06.12 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"не указано ни одного поля для изменения\");\n});"
+    },
+    {
+      "_id": "req_449f29529f7d53a28ecb841b6a2c8da7",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.13 PATCH пустой title — 400",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Новое название не может быть пустым.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 13000,
+      "afterResponseScript": "insomnia.test(\"06.13 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"заголовок задачи не должен быть пустым\");\n});"
+    },
+    {
+      "_id": "req_6530b72666825d198927a31a39021bc7",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.14 PATCH строка вместо bool — 400",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Передайте false без кавычек.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"done\": \"false\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 14000,
+      "afterResponseScript": "insomnia.test(\"06.14 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"некорректный JSON\");\n});"
+    },
+    {
+      "_id": "req_3360d08a77c35ffaa0dfd75c9effacae",
+      "_type": "request",
+      "parentId": "fld_2b06d93dc17050149f28f20d11fb9691",
+      "name": "06.15 PATCH смена владельца — 400",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Обновление допускает только title и done.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"owner_id\": 2\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 15000,
+      "afterResponseScript": "insomnia.test(\"06.15 · HTTP 400\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(400);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"некорректный JSON\");\n});"
+    },
+    {
+      "_id": "fld_6723912dfa9d5907bf34cd927e887149",
+      "_type": "request_group",
+      "parentId": "wrk_98b7121f34ac5be1b43092be37300208",
+      "name": "07 Task API · удаление и 404",
+      "description": "Сначала удаляем задачи владельца. Затем сравниваем 404 с прежним 403.",
+      "metaSortKey": 7000,
+      "environment": {}
+    },
+    {
+      "_id": "req_45c242eebeb45191b080df1140bd11df",
+      "_type": "request",
+      "parentId": "fld_6723912dfa9d5907bf34cd927e887149",
+      "name": "07.01 DELETE Alice · удалить вторую задачу — 204",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/tasks/{{ _.second_task_id }}",
+      "description": "Успешное удаление возвращает пустое тело.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 1000,
+      "afterResponseScript": "insomnia.test(\"07.01 · HTTP 204\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(204);\n  insomnia.expect(insomnia.response.text()).to.equal(\"\");\n});"
+    },
+    {
+      "_id": "req_8b0c194ba2dd557fb72e0ba5475babd3",
+      "_type": "request",
+      "parentId": "fld_6723912dfa9d5907bf34cd927e887149",
+      "name": "07.02 GET Alice · осталась первая задача — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Сравните ID в ответе с задачами, созданными от имени Alice. В списке видны только свои задачи.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 2000,
+      "afterResponseScript": "insomnia.test(\"07.02 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.map(t => t.id)).to.eql([Number(insomnia.baseEnvironment.get(\"alice_task_id\"))]);\n});"
+    },
+    {
+      "_id": "req_e6af9c9d4e8e56fb89ac5ad48207200d",
+      "_type": "request",
+      "parentId": "fld_6723912dfa9d5907bf34cd927e887149",
+      "name": "07.03 DELETE Alice · удалить первую задачу — 204",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Владелец имеет право удалить свою задачу.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 3000,
+      "afterResponseScript": "insomnia.test(\"07.03 · HTTP 204\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(204);\n  insomnia.expect(insomnia.response.text()).to.equal(\"\");\n});"
+    },
+    {
+      "_id": "req_b0ace6f682055e50b786d55f1a6d265f",
+      "_type": "request",
+      "parentId": "fld_6723912dfa9d5907bf34cd927e887149",
+      "name": "07.04 GET Alice · задача уже удалена — 404",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Задача больше не существует. До удаления Bob получал 403.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 4000,
+      "afterResponseScript": "insomnia.test(\"07.04 · HTTP 404\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(404);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"задача не найдена\");\n});"
+    },
+    {
+      "_id": "req_b2cea48222f45687811df6f8defb981b",
+      "_type": "request",
+      "parentId": "fld_6723912dfa9d5907bf34cd927e887149",
+      "name": "07.05 GET Bob · задача уже удалена — 404",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Задача больше не существует. До удаления Bob получал 403.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.bob_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 5000,
+      "afterResponseScript": "insomnia.test(\"07.05 · HTTP 404\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(404);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"задача не найдена\");\n});"
+    },
+    {
+      "_id": "req_f691a23040395e3ebdcd74d1bc11d662",
+      "_type": "request",
+      "parentId": "fld_6723912dfa9d5907bf34cd927e887149",
+      "name": "07.06 PATCH Alice · задача уже удалена — 404",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Задача больше не существует. До удаления Bob получал 403.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"done\": true\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 6000,
+      "afterResponseScript": "insomnia.test(\"07.06 · HTTP 404\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(404);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"задача не найдена\");\n});"
+    },
+    {
+      "_id": "req_e0dc9da3843c5138ae5322ac8f3dc413",
+      "_type": "request",
+      "parentId": "fld_6723912dfa9d5907bf34cd927e887149",
+      "name": "07.07 DELETE Alice · задача уже удалена — 404",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/tasks/{{ _.alice_task_id }}",
+      "description": "Задача больше не существует. До удаления Bob получал 403.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 7000,
+      "afterResponseScript": "insomnia.test(\"07.07 · HTTP 404\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(404);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"задача не найдена\");\n});"
+    },
+    {
+      "_id": "req_fe0c3904a9ff5af3b2accbbc3f382ea8",
+      "_type": "request",
+      "parentId": "fld_6723912dfa9d5907bf34cd927e887149",
+      "name": "07.08 DELETE Bob · удалить свою задачу — 204",
+      "method": "DELETE",
+      "url": "{{ _.base_url }}/tasks/{{ _.bob_task_id }}",
+      "description": "Bob удаляет последнюю задачу своего списка.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.bob_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 8000,
+      "afterResponseScript": "insomnia.test(\"07.08 · HTTP 204\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(204);\n  insomnia.expect(insomnia.response.text()).to.equal(\"\");\n});"
+    },
+    {
+      "_id": "req_7969a6cdb82258ba877937bbaf4f1c7f",
+      "_type": "request",
+      "parentId": "fld_6723912dfa9d5907bf34cd927e887149",
+      "name": "07.09 GET Alice · список пуст — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Сравните ID в ответе с задачами, созданными от имени Alice. В списке видны только свои задачи.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 9000,
+      "afterResponseScript": "insomnia.test(\"07.09 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.map(t => t.id)).to.eql([]);\n});"
+    },
+    {
+      "_id": "req_c915d8ac088d5572ae3adaefa18c689e",
+      "_type": "request",
+      "parentId": "fld_6723912dfa9d5907bf34cd927e887149",
+      "name": "07.10 GET Bob · список пуст — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Сравните ID в ответе с задачами, созданными от имени Bob. В списке видны только свои задачи.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.bob_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 10000,
+      "afterResponseScript": "insomnia.test(\"07.10 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.map(t => t.id)).to.eql([]);\n});"
+    },
+    {
+      "_id": "fld_da80cbb16b7d5c73bdbdb34213bf5d3d",
+      "_type": "request_group",
+      "parentId": "wrk_98b7121f34ac5be1b43092be37300208",
+      "name": "08 Дополнительно · лимит 20 активных задач",
+      "description": "После папки 07. Первый шаг создаёт 20 задач Alice, включая 19 запросов из Pre-request. Используйте учебный сервер.",
+      "metaSortKey": 8000,
+      "environment": {}
+    },
+    {
+      "_id": "req_591205e7691e5f16b1ef4988dd4e7897",
+      "_type": "request",
+      "parentId": "fld_da80cbb16b7d5c73bdbdb34213bf5d3d",
+      "name": "08.01 POST Alice · создать 20 задач — 201",
+      "method": "POST",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Запустите один раз после 07. Pre-request создаёт 19 задач, основной запрос создаёт двадцатую.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"Задача 20\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 1000,
+      "afterResponseScript": "insomnia.test(\"08.01 · HTTP 201\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(201);\n  const data = insomnia.response.json();\n  insomnia.expect(data.id).to.be.above(0);\n  insomnia.expect(data).to.eql({id: data.id, title: \"Задача 20\", done: false});\n  const location = insomnia.response.headers.find(h => h.key.toLowerCase() === \"location\");\n  insomnia.expect(location.value).to.equal(\"/tasks/\" + data.id);\n  insomnia.baseEnvironment.set(\"limit_task_id\", String(data.id));\n});",
+      "preRequestScript": "const env = insomnia.baseEnvironment;\nconst token = env.get(\"alice_token\");\nif (!token) throw new Error(\"Сначала выполните вход Alice в 02.05.\");\nfor (let i = 1; i <= 19; i++) {\n  const res = await insomnia.sendRequest({\n    method: \"POST\", url: env.get(\"base_url\") + \"/tasks\",\n    header: {\"Authorization\": \"Bearer \" + token, \"Content-Type\": \"application/json\"},\n    body: {mode: \"raw\", raw: JSON.stringify({title: \"Задача \" + i})}\n  });\n  if (res.code !== 201) throw new Error(\"Задача \" + i + \" — HTTP \" + res.code + \". Начните заново с 01.01.\");\n}"
+    },
+    {
+      "_id": "req_b97f9755e2f55758a7a0763137776f89",
+      "_type": "request",
+      "parentId": "fld_da80cbb16b7d5c73bdbdb34213bf5d3d",
+      "name": "08.02 GET Alice · 20 активных задач — 200",
+      "method": "GET",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Считаем задачи с done=false.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        }
+      ],
+      "body": {},
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 2000,
+      "afterResponseScript": "insomnia.test(\"08.02 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data.filter(t => !t.done).length).to.equal(20);\n});"
+    },
+    {
+      "_id": "req_a7714c56bb275109a4df311719c2ae75",
+      "_type": "request",
+      "parentId": "fld_da80cbb16b7d5c73bdbdb34213bf5d3d",
+      "name": "08.03 POST Alice · 21-я активная задача — 409",
+      "method": "POST",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Лимит Alice исчерпан.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"Задача 21\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 3000,
+      "afterResponseScript": "insomnia.test(\"08.03 · HTTP 409\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(409);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"достигнут лимит активных задач\");\n});"
+    },
+    {
+      "_id": "req_c56ebed95faa57138aa4c1ee92371eff",
+      "_type": "request",
+      "parentId": "fld_da80cbb16b7d5c73bdbdb34213bf5d3d",
+      "name": "08.04 POST Bob · отдельный лимит — 201",
+      "method": "POST",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Двадцать задач Alice не мешают Bob создать свою.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.bob_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"Свободный лимит Bob\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 4000,
+      "afterResponseScript": "insomnia.test(\"08.04 · HTTP 201\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(201);\n  const data = insomnia.response.json();\n  insomnia.expect(data.id).to.be.above(0);\n  insomnia.expect(data).to.eql({id: data.id, title: \"Свободный лимит Bob\", done: false});\n  const location = insomnia.response.headers.find(h => h.key.toLowerCase() === \"location\");\n  insomnia.expect(location.value).to.equal(\"/tasks/\" + data.id);\n  insomnia.baseEnvironment.set(\"bob_task_id\", String(data.id));\n});"
+    },
+    {
+      "_id": "req_e7690f543c345c39b7d75acbd8a42b2b",
+      "_type": "request",
+      "parentId": "fld_da80cbb16b7d5c73bdbdb34213bf5d3d",
+      "name": "08.05 PATCH Alice · освободить место — 200",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.limit_task_id }}",
+      "description": "Завершённая задача больше не входит в лимит.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"done\": true\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 5000,
+      "afterResponseScript": "insomnia.test(\"08.05 · HTTP 200\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(200);\n  const data = insomnia.response.json();\n  insomnia.expect(data).to.eql({id: Number(insomnia.baseEnvironment.get(\"limit_task_id\")), title: \"Задача 20\", done: true});\n});"
+    },
+    {
+      "_id": "req_ce38972637165a38b7dcf64c737770bb",
+      "_type": "request",
+      "parentId": "fld_da80cbb16b7d5c73bdbdb34213bf5d3d",
+      "name": "08.06 POST Alice · занять место — 201",
+      "method": "POST",
+      "url": "{{ _.base_url }}/tasks",
+      "description": "Теперь 20 активных и одна завершённая задача.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"title\": \"Задача 21\"\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 6000,
+      "afterResponseScript": "insomnia.test(\"08.06 · HTTP 201\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(201);\n  const data = insomnia.response.json();\n  insomnia.expect(data.id).to.be.above(0);\n  insomnia.expect(data).to.eql({id: data.id, title: \"Задача 21\", done: false});\n  const location = insomnia.response.headers.find(h => h.key.toLowerCase() === \"location\");\n  insomnia.expect(location.value).to.equal(\"/tasks/\" + data.id);\n  insomnia.baseEnvironment.set(\"second_task_id\", String(data.id));\n});"
+    },
+    {
+      "_id": "req_7c4b12376363586a8b3bdd1bf8230814",
+      "_type": "request",
+      "parentId": "fld_da80cbb16b7d5c73bdbdb34213bf5d3d",
+      "name": "08.07 PATCH Alice · вернуть сверх лимита — 409",
+      "method": "PATCH",
+      "url": "{{ _.base_url }}/tasks/{{ _.limit_task_id }}",
+      "description": "При повторном открытии сервер снова проверяет число активных задач.",
+      "headers": [
+        {
+          "name": "Authorization",
+          "value": "Bearer {{ _.alice_token }}"
+        },
+        {
+          "name": "Content-Type",
+          "value": "application/json"
+        }
+      ],
+      "body": {
+        "mimeType": "application/json",
+        "text": "{\n  \"done\": false\n}"
+      },
+      "authentication": {},
+      "parameters": [],
+      "metaSortKey": 7000,
+      "afterResponseScript": "insomnia.test(\"08.07 · HTTP 409\", () => {\n  insomnia.expect(insomnia.response.code).to.equal(409);\n  const data = insomnia.response.json();\n  insomnia.expect(data.error).to.equal(\"достигнут лимит активных задач\");\n});"
+    }
+  ]
+}
